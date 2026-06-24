@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flashcard Quiz — Study Deck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F7F3EC;
+    --ink:#2B2A28;
+    --terracotta:#C1502E;
+    --sage:#7A8B6F;
+    --card-back:#E8E2D5;
+    --line: rgba(43,42,40,0.12);
+    --shadow: rgba(43,42,40,0.18);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(43,42,40,0.05) 1px, transparent 0);
+    background-size: 22px 22px;
+    color:var(--ink);
+    font-family:'Inter', sans-serif;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding: 28px 16px 60px;
+  }
+
+  header{
+    width:100%;
+    max-width:560px;
+    text-align:center;
+    margin-bottom: 22px;
+  }
+  .eyebrow{
+    font-size:12px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--terracotta);
+    font-weight:600;
+    margin-bottom:6px;
+  }
+  h1{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size: clamp(28px, 6vw, 38px);
+    margin:0;
+    letter-spacing:-0.01em;
+  }
+  .subtitle{
+    margin-top:6px;
+    font-size:14px;
+    color: rgba(43,42,40,0.6);
+  }
+
+  .deck-wrap{
+    position:relative;
+    width:100%;
+    max-width:420px;
+    margin: 8px 0 18px;
+  }
+
+  /* stacked deck illusion behind the active card */
+  .stack-leaf{
+    position:absolute;
+    inset:0;
+    border-radius:18px;
+    background:var(--card-back);
+    border:1px solid var(--line);
+  }
+  .stack-leaf.l1{ transform: translateY(10px) rotate(-2deg); opacity:0.7; }
+  .stack-leaf.l2{ transform: translateY(18px) rotate(2deg); opacity:0.45; }
+
+  .card-scene{
+    position:relative;
+    width:100%;
+    aspect-ratio: 4/3;
+    perspective: 1400px;
+    z-index:2;
+  }
+  .card{
+    position:absolute;
+    inset:0;
+    cursor:pointer;
+    transform-style:preserve-3d;
+    transition: transform 0.55s cubic-bezier(.2,.8,.2,1);
+  }
+  .card.flipped{ transform: rotateY(180deg); }
+  .card.flipped:focus-visible, .card:focus-visible{
+    outline: 3px solid var(--terracotta);
+    outline-offset: 4px;
+  }
+  .face{
+    position:absolute;
+    inset:0;
+    backface-visibility:hidden;
+    border-radius:18px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    padding: 28px 26px;
+    box-shadow: 0 10px 24px var(--shadow);
+    border:1px solid var(--line);
+  }
+  .face.front{
+    background:#fff;
+  }
+  .face.back{
+    background:var(--terracotta);
+    color:#fff;
+    transform: rotateY(180deg);
+  }
+  .face-label{
+    position:absolute;
+    top:16px;
+    left:18px;
+    font-size:11px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    font-weight:600;
+    opacity:0.55;
+  }
+  .face.back .face-label{ opacity:0.8; }
+  .face-text{
+    font-family:'Fraunces', serif;
+    font-size: clamp(19px, 4.4vw, 24px);
+    font-weight:600;
+    line-height:1.35;
+    max-height: 100%;
+    overflow:auto;
+  }
+  .face.back .face-text{ font-weight:500; font-style:italic; }
+  .tap-hint{
+    margin-top:14px;
+    font-size:12px;
+    opacity:0.5;
+    font-weight:500;
+  }
+
+  .meta-row{
+    width:100%;
+    max-width:420px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:18px;
+    font-size:13px;
+    color: rgba(43,42,40,0.55);
+  }
+  .deck-count{ font-weight:600; color:var(--ink); }
+  .progress-track{
+    flex:1;
+    height:4px;
+    background:var(--line);
+    border-radius:2px;
+    margin:0 12px;
+    overflow:hidden;
+  }
+  .progress-fill{
+    height:100%;
+    background:var(--sage);
+    border-radius:2px;
+    transition: width 0.4s ease;
+  }
+
+  .nav-row{
+    display:flex;
+    gap:10px;
+    width:100%;
+    max-width:420px;
+    margin-bottom: 22px;
+  }
+  button{
+    font-family:'Inter', sans-serif;
+    border:none;
+    cursor:pointer;
+    font-weight:600;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.15s ease;
+  }
+  button:active{ transform: scale(0.97); }
+  .btn{
+    flex:1;
+    padding: 13px 14px;
+    border-radius:12px;
+    background:#fff;
+    border:1px solid var(--line);
+    color:var(--ink);
+    font-size:14px;
+  }
+  .btn:hover{ box-shadow:0 4px 10px var(--shadow); }
+  .btn-primary{
+    background:var(--ink);
+    color:#fff;
+  }
+
+  .toolbar{
+    width:100%;
+    max-width:420px;
+    display:flex;
+    gap:10px;
+    margin-bottom: 28px;
+  }
+  .toolbar button{
+    flex:1;
+    padding: 11px 10px;
+    border-radius:10px;
+    font-size:13px;
+    background:transparent;
+    border:1px solid var(--line);
+    color:var(--ink);
+  }
+  .toolbar button:hover{ background: var(--card-back); }
+  .toolbar button.danger{ color:#A8412A; border-color: rgba(168,65,42,0.3); }
+
+  .deck-list{
+    width:100%;
+    max-width:420px;
+  }
+  .deck-list h2{
+    font-family:'Fraunces', serif;
+    font-size:16px;
+    font-weight:600;
+    margin: 0 0 10px 2px;
+  }
+  .deck-item{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:11px 12px;
+    margin-bottom:8px;
+    font-size:13px;
+  }
+  .deck-item.active{ border-color: var(--terracotta); }
+  .deck-item-text{
+    flex:1;
+    overflow:hidden;
+  }
+  .deck-item-q{ font-weight:600; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+  .deck-item-a{ color: rgba(43,42,40,0.5); white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+  .icon-btn{
+    background:none;
+    border:none;
+    font-size:15px;
+    padding:4px 6px;
+    border-radius:6px;
+    opacity:0.6;
+  }
+  .icon-btn:hover{ opacity:1; background:var(--card-back); }
+
+  .empty-state{
+    text-align:center;
+    padding: 40px 20px;
+    color: rgba(43,42,40,0.55);
+    font-size:14px;
+  }
+
+  /* modal */
+  .modal-overlay{
+    position:fixed; inset:0;
+    background: rgba(43,42,40,0.45);
+    display:flex; align-items:flex-end; justify-content:center;
+    z-index:50;
+    opacity:0; pointer-events:none;
+    transition: opacity 0.2s ease;
+  }
+  .modal-overlay.open{ opacity:1; pointer-events:auto; }
+  .modal{
+    background:var(--paper);
+    width:100%;
+    max-width:460px;
+    border-radius: 22px 22px 0 0;
+    padding: 22px 22px 28px;
+    transform: translateY(100%);
+    transition: transform 0.3s cubic-bezier(.2,.8,.2,1);
+    box-shadow: 0 -10px 30px rgba(0,0,0,0.2);
+  }
+  .modal-overlay.open .modal{ transform: translateY(0); }
+  .modal h3{
+    font-family:'Fraunces', serif;
+    margin:0 0 16px;
+    font-size:19px;
+  }
+  label{
+    display:block;
+    font-size:12px;
+    font-weight:600;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    color: rgba(43,42,40,0.6);
+    margin-bottom:6px;
+  }
+  textarea{
+    width:100%;
+    font-family:'Inter', sans-serif;
+    font-size:15px;
+    padding:12px;
+    border-radius:10px;
+    border:1px solid var(--line);
+    background:#fff;
+    resize:vertical;
+    min-height:60px;
+    margin-bottom:16px;
+  }
+  textarea:focus{ outline:2px solid var(--terracotta); }
+  .modal-actions{
+    display:flex;
+    gap:10px;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .card, .modal-overlay, .modal, .progress-fill{ transition:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Study Deck</div>
+  <h1>Flashcard Quiz</h1>
+  <div class="subtitle">Tap the card to flip it</div>
+</header>
+
+<div class="deck-wrap">
+  <div class="stack-leaf l2"></div>
+  <div class="stack-leaf l1"></div>
+  <div class="card-scene">
+    <div class="card" id="card" tabindex="0" role="button" aria-label="Flashcard, tap or press Enter to flip">
+      <div class="face front">
+        <span class="face-label">Question</span>
+        <div class="face-text" id="questionText">Loading…</div>
+        <div class="tap-hint">Tap to reveal answer</div>
+      </div>
+      <div class="face back">
+        <span class="face-label">Answer</span>
+        <div class="face-text" id="answerText"></div>
+        <div class="tap-hint">Tap to flip back</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="meta-row">
+  <span>Card <span class="deck-count" id="cardIndex">1</span>/<span id="cardTotal">1</span></span>
+  <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+</div>
+
+<div class="nav-row">
+  <button class="btn" id="prevBtn">← Previous</button>
+  <button class="btn btn-primary" id="nextBtn">Next →</button>
+</div>
+
+<div class="toolbar">
+  <button id="addBtn">+ Add card</button>
+  <button id="editBtn">Edit card</button>
+  <button class="danger" id="deleteBtn">Delete card</button>
+</div>
+
+<div class="deck-list" id="deckListWrap">
+  <h2>Full deck</h2>
+  <div id="deckList"></div>
+</div>
+
+<!-- Add/Edit Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3 id="modalTitle">Add a flashcard</h3>
+    <label for="modalQuestion">Question (front)</label>
+    <textarea id="modalQuestion" placeholder="e.g. What is the normal resting heart rate?"></textarea>
+    <label for="modalAnswer">Answer (back)</label>
+    <textarea id="modalAnswer" placeholder="e.g. 60–100 beats per minute"></textarea>
+    <div class="modal-actions">
+      <button class="btn" id="modalCancel">Cancel</button>
+      <button class="btn btn-primary" id="modalSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const STORAGE_KEY = 'flashcard-deck-v1';
+
+  const defaultDeck = [
+    { q: "What is the powerhouse of the cell?", a: "The mitochondria" },
+    { q: "What does CPU stand for?", a: "Central Processing Unit" },
+    { q: "What is the normal human resting heart rate?", a: "60–100 beats per minute" },
+    { q: "What is the SI unit of force?", a: "Newton (N)" }
+  ];
+
+  function loadDeck(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw){
+        const parsed = JSON.parse(raw);
+        if(Array.isArray(parsed) && parsed.length) return parsed;
+      }
+    }catch(e){}
+    return defaultDeck.slice();
+  }
+
+  function saveDeck(){
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(deck)); }catch(e){}
+  }
+
+  let deck = loadDeck();
+  let current = 0;
+  let isFlipped = false;
+  let editingIndex = null; // null = add mode
+
+  const cardEl = document.getElementById('card');
+  const qText = document.getElementById('questionText');
+  const aText = document.getElementById('answerText');
+  const cardIndexEl = document.getElementById('cardIndex');
+  const cardTotalEl = document.getElementById('cardTotal');
+  const progressFill = document.getElementById('progressFill');
+  const deckList = document.getElementById('deckList');
+  const deckListWrap = document.getElementById('deckListWrap');
+
+  const modalOverlay = document.getElementById('modalOverlay');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalQuestion = document.getElementById('modalQuestion');
+  const modalAnswer = document.getElementById('modalAnswer');
+
+  function render(){
+    const empty = deck.length === 0;
+    document.querySelector('.deck-wrap').style.display = empty ? 'none' : 'block';
+    document.querySelector('.meta-row').style.display = empty ? 'none' : 'flex';
+    document.querySelector('.nav-row').style.display = empty ? 'none' : 'flex';
+    document.getElementById('editBtn').style.display = empty ? 'none' : 'block';
+    document.getElementById('deleteBtn').style.display = empty ? 'none' : 'block';
+
+    if(empty){
+      deckList.innerHTML = '<div class="empty-state">No flashcards yet. Tap "+ Add card" to create your first one.</div>';
+      return;
+    }
+
+    if(current >= deck.length) current = deck.length - 1;
+    if(current < 0) current = 0;
+
+    const c = deck[current];
+    qText.textContent = c.q;
+    aText.textContent = c.a;
+    cardIndexEl.textContent = current + 1;
+    cardTotalEl.textContent = deck.length;
+    progressFill.style.width = ((current + 1) / deck.length * 100) + '%';
+
+    cardEl.classList.toggle('flipped', isFlipped);
+
+    // render full deck list
+    deckList.innerHTML = '';
+    deck.forEach((item, i) => {
+      const row = document.createElement('div');
+      row.className = 'deck-item' + (i === current ? ' active' : '');
+      row.innerHTML = `
+        <div class="deck-item-text">
+          <div class="deck-item-q">${i+1}. ${escapeHtml(item.q)}</div>
+          <div class="deck-item-a">${escapeHtml(item.a)}</div>
+        </div>
+      `;
+      row.addEventListener('click', () => {
+        current = i;
+        isFlipped = false;
+        render();
+        window.scrollTo({top:0, behavior:'smooth'});
+      });
+      deckList.appendChild(row);
+    });
+  }
+
+  function escapeHtml(str){
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function flip(){
+    if(deck.length === 0) return;
+    isFlipped = !isFlipped;
+    cardEl.classList.toggle('flipped', isFlipped);
+  }
+
+  cardEl.addEventListener('click', flip);
+  cardEl.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); flip(); }
+  });
+
+  document.getElementById('nextBtn').addEventListener('click', () => {
+    if(deck.length === 0) return;
+    current = (current + 1) % deck.length;
+    isFlipped = false;
+    render();
+  });
+  document.getElementById('prevBtn').addEventListener('click', () => {
+    if(deck.length === 0) return;
+    current = (current - 1 + deck.length) % deck.length;
+    isFlipped = false;
+    render();
+  });
+
+  // Add / Edit modal
+  function openModal(mode){
+    editingIndex = mode === 'edit' ? current : null;
+    modalTitle.textContent = mode === 'edit' ? 'Edit flashcard' : 'Add a flashcard';
+    if(mode === 'edit' && deck[current]){
+      modalQuestion.value = deck[current].q;
+      modalAnswer.value = deck[current].a;
+    } else {
+      modalQuestion.value = '';
+      modalAnswer.value = '';
+    }
+    modalOverlay.classList.add('open');
+    setTimeout(() => modalQuestion.focus(), 250);
+  }
+  function closeModal(){
+    modalOverlay.classList.remove('open');
+  }
+
+  document.getElementById('addBtn').addEventListener('click', () => openModal('add'));
+  document.getElementById('editBtn').addEventListener('click', () => {
+    if(deck.length === 0) return;
+    openModal('edit');
+  });
+  document.getElementById('modalCancel').addEventListener('click', closeModal);
+  modalOverlay.addEventListener('click', (e) => { if(e.target === modalOverlay) closeModal(); });
+
+  document.getElementById('modalSave').addEventListener('click', () => {
+    const q = modalQuestion.value.trim();
+    const a = modalAnswer.value.trim();
+    if(!q || !a){
+      modalQuestion.style.outline = !q ? '2px solid #C1502E' : '';
+      modalAnswer.style.outline = !a ? '2px solid #C1502E' : '';
+      return;
+    }
+    if(editingIndex !== null){
+      deck[editingIndex] = { q, a };
+    } else {
+      deck.push({ q, a });
+      current = deck.length - 1;
+    }
+    isFlipped = false;
+    saveDeck();
+    closeModal();
+    render();
+  });
+
+  document.getElementById('deleteBtn').addEventListener('click', () => {
+    if(deck.length === 0) return;
+    if(!confirm('Delete this flashcard?')) return;
+    deck.splice(current, 1);
+    isFlipped = false;
+    saveDeck();
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
